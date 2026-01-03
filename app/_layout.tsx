@@ -9,6 +9,7 @@ import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { COLORS } from "@/constants/ui-tokens";
 import { useSession } from "@/hooks/use-session";
 import { hasSupabaseConfig } from "@/lib/supabase";
 export const unstable_settings = {
@@ -63,7 +64,15 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <ThemeProvider value={DefaultTheme}>
-          <Stack screenOptions={{ headerShown: false }} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: "simple_push",
+              animationDuration: 420,
+              animationMatchesGesture: true,
+              contentStyle: { backgroundColor: COLORS.background },
+            }}
+          />
           <StatusBar style="dark" />
         </ThemeProvider>
       </SafeAreaProvider>

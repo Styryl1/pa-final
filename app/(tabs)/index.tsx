@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
+  Easing,
   type GestureResponderHandlers,
   Keyboard,
   Platform,
@@ -17,7 +18,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { FloatingNav } from "@/components/floating-nav";
+import { JobTimelineItem } from "@/components/job-timeline-item";
 import { MaterialIcon } from "@/components/ui/material-icon";
 import { COLORS, FONTS } from "@/constants/ui-tokens";
 import { useChatMessages } from "@/hooks/use-chat-messages";
@@ -27,6 +28,7 @@ const AVATAR_ONE =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuAtd0fvRQkLzywU-s9tZKfcJEX_e1TBnaYm9_X3qBOExhH9Nr6ovmr58AIHBDGU3WCjJz3cGLiq03hDx5gNPKpkqGpVgVax2n3um2gfytl8ptOyEUQFoQ1eaB2YbDESTWolwZ3x_2f2OaioUloC2PyoXcjj6gSyq0gPOKD24u1B4r8nrdPrKMQlG1u3ZrNq61_vAPzuoM4lgY0fmVbqyd2FYV7xZ0hOPp_EggIjofpBRXvH2GC1X-uA3i2L684aBuZQcYSVrNajwZJx";
 const AVATAR_TWO =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuBSiR3ZbHOE4dCmeWo5gznoShRSp8596gPf3IknvYSgX8l2msUdByc-oY_ajDH9RqZ4rbbjmZ-yF9rOsRBlMMZ4VdvBPKIBuMowjFcxW3wWsZgTXQPt8sm4anVZs2NmaUAETH5voq-MH0n-7lOpEB1EwX9piacGLHpGqYOIiPC9UjPO2iw45qR0w1xqq7DcHO2k1HUqdlxvIo0dF8w1wWqE141o1X3DMYPk_xGKjLauJRrauC1IIJuEGJq3brk34BERAYrkD_It3tZj";
+const CHAT_INPUT_HEIGHT = 52;
 
 const SAMPLE_MESSAGES = [
   {
@@ -104,7 +106,7 @@ function Checklist() {
   );
 }
 
-function ChatArea({ dimmed }: { dimmed: boolean }) {
+function ChatArea({ dimmed, bottomPadding }: { dimmed: boolean; bottomPadding: number }) {
   const insets = useSafeAreaInsets();
   const { messages } = useChatMessages();
   const displayMessages = messages.length ? messages : SAMPLE_MESSAGES;
@@ -116,11 +118,11 @@ function ChatArea({ dimmed }: { dimmed: boolean }) {
         styles.chatContent,
         {
           paddingTop: insets.top + 110,
-          paddingBottom: 320,
+          paddingBottom: bottomPadding,
         },
       ]}
       showsVerticalScrollIndicator={false}
-      pointerEvents={dimmed ? "none" : "auto"}
+      pointerEvents="auto"
     >
       <View style={styles.dateDivider}>
         <Text style={[styles.textXs, styles.textSemiBold, styles.textSoft, styles.uppercase]}>
@@ -163,13 +165,24 @@ function ChatArea({ dimmed }: { dimmed: boolean }) {
   );
 }
 
-function ChatInput({ hidden, bottomOffset }: { hidden: boolean; bottomOffset: number }) {
+function ChatInput({
+  hidden,
+  bottomOffset,
+  opacity,
+}: {
+  hidden: boolean;
+  bottomOffset: Animated.Value;
+  opacity: Animated.AnimatedInterpolation<number>;
+}) {
   if (hidden) {
     return null;
   }
 
   return (
-    <View style={[styles.chatInputWrapper, { bottom: bottomOffset }]} pointerEvents="box-none">
+    <Animated.View
+      style={[styles.chatInputWrapper, { bottom: bottomOffset, opacity }]}
+      pointerEvents="box-none"
+    >
       <GlassPanel style={styles.chatInput}>
         <Pressable style={styles.circleButton}>
           <MaterialIcon name="add" size={22} color={COLORS.textMuted} />
@@ -183,7 +196,7 @@ function ChatInput({ hidden, bottomOffset }: { hidden: boolean; bottomOffset: nu
           <MaterialIcon name="mic" size={20} color="#fff" />
         </Pressable>
       </GlassPanel>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -229,7 +242,6 @@ function DayToggle({
 }
 
 function Drawer({
-  progress,
   isExpanded,
   onExpand,
   onCollapse,
@@ -239,7 +251,6 @@ function Drawer({
   onDayChange,
   panHandlers,
 }: {
-  progress: Animated.AnimatedInterpolation<number>;
   isExpanded: boolean;
   onExpand: () => void;
   onCollapse: () => void;
@@ -247,74 +258,24 @@ function Drawer({
   jobSummary: JobSummary;
   dayFilter: "today" | "tomorrow";
   onDayChange: (value: "today" | "tomorrow") => void;
-  panHandlers: GestureResponderHandlers;
+  panHandlers?: GestureResponderHandlers;
 }) {
-  const collapsedOpacity = Animated.subtract(1, progress);
-  const collapsedTranslate = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, -12],
-    extrapolate: "clamp",
-  });
-  const expandedOpacity = progress;
-  const expandedTranslate = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [12, 0],
-    extrapolate: "clamp",
-  });
-
-  const remaining = Math.max(jobSummary.total - 2, 0);
   const dayLabel = dayFilter === "today" ? "Today" : "Tomorrow";
 
   const handlePress = isExpanded ? onCollapse : onExpand;
+  const dragHandlers = panHandlers ?? {};
 
   return (
     <View style={styles.drawerExpanded}>
-      <View style={styles.drawerHeaderContainer} {...panHandlers}>
-        <Pressable style={styles.drawerHandleArea} onPress={handlePress} {...panHandlers}>
+      <View style={styles.drawerHeaderContainer} {...dragHandlers}>
+        <Pressable style={styles.drawerHandleArea} onPress={handlePress} {...dragHandlers}>
           <View style={styles.drawerHandle} />
         </Pressable>
-        <View style={styles.drawerHeaderStack} {...panHandlers}>
-          <Animated.View
-            pointerEvents={isExpanded ? "none" : "auto"}
-            style={[
-              styles.drawerHeaderCollapsed,
-              {
-                opacity: collapsedOpacity,
-                transform: [{ translateY: collapsedTranslate }],
-              },
-            ]}
-          >
-            <View style={styles.drawerHeaderLeft}>
-              <Text style={[styles.textLg, styles.textBold]}>{dayLabel}</Text>
-              {jobSummary.total > 0 ? (
-                <View style={styles.drawerHeaderMeta}>
-                  <View style={styles.dot} />
-                  <Text style={[styles.textSm, styles.textMuted]}>{jobSummary.total} jobs</Text>
-                </View>
-              ) : null}
-            </View>
-            <DayToggle value={dayFilter} onChange={onDayChange} />
-          </Animated.View>
-          <Animated.View
-            pointerEvents={isExpanded ? "auto" : "none"}
-            style={[
-              styles.drawerHeaderExpanded,
-              {
-                opacity: expandedOpacity,
-                transform: [{ translateY: expandedTranslate }],
-              },
-            ]}
-          >
-            <View style={styles.drawerHeaderLeft}>
-              <Text style={[styles.textLg, styles.textBold]}>{dayLabel}</Text>
-              {jobSummary.total > 0 ? (
-                <Text style={[styles.textSm, styles.textMuted]}>
-                  {jobSummary.total} jobs scheduled • {remaining} remaining
-                </Text>
-              ) : null}
-            </View>
-            <DayToggle value={dayFilter} onChange={onDayChange} />
-          </Animated.View>
+        <View style={styles.drawerHeaderRow} {...dragHandlers}>
+          <View style={styles.drawerHeaderLeft}>
+            <Text style={[styles.textLg, styles.textBold]}>{dayLabel}</Text>
+          </View>
+          <DayToggle value={dayFilter} onChange={onDayChange} />
         </View>
       </View>
       <ScrollView
@@ -322,7 +283,7 @@ function Drawer({
         showsVerticalScrollIndicator={false}
       >
         {jobs.map((job, index) => (
-          <TimelineItem key={job.id} job={job} index={index} />
+          <JobTimelineItem key={job.id} job={job} index={index} />
         ))}
         <View style={{ height: 24 }} />
       </ScrollView>
@@ -330,102 +291,88 @@ function Drawer({
   );
 }
 
-function TimelineItem({ job, index }: { job: JobCardData; index: number }) {
-  const isPrimary = index === 0;
-  const statusStyle =
-    job.status === "in_progress" ? styles.statusInProgress : styles.statusScheduled;
-  const statusLabel =
-    job.status === "in_progress"
-      ? "In Progress"
-      : job.status === "pending"
-        ? "Pending"
-        : "Scheduled";
-
-  return (
-    <View style={styles.timelineRow}>
-      <View style={styles.timelineLeft}>
-        <Text
-          style={[
-            styles.textXs,
-            styles.textSemiBold,
-            isPrimary ? styles.textDefault : styles.textSoft,
-          ]}
-        >
-          {job.time}
-        </Text>
-        <View
-          style={[
-            styles.timelineDot,
-            isPrimary ? styles.timelineDotActive : styles.timelineDotInactive,
-          ]}
-        />
-        {index < 2 ? <View style={styles.timelineLine} /> : null}
-      </View>
-      <View style={styles.timelineCard}>
-        <View style={styles.timelineHeader}>
-          <Text style={[styles.textLg, styles.textBold]}>{job.title}</Text>
-          <View style={[styles.statusPill, statusStyle]}>
-            <Text
-              style={[
-                styles.textXs,
-                styles.textSemiBold,
-                job.status === "in_progress" ? styles.primaryText : styles.textMuted,
-              ]}
-            >
-              {statusLabel}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.timelineMeta}>
-          <MaterialIcon name="location_on" size={16} color={COLORS.textSoft} />
-          <Text style={[styles.textSm, styles.textMuted]}>{job.location}</Text>
-        </View>
-        {job.description ? (
-          <View style={styles.timelineDescription}>
-            <Text style={[styles.textSm, styles.textDefault]}>{job.description}</Text>
-          </View>
-        ) : null}
-        <View style={styles.actionRowCompact}>
-          <Pressable style={styles.compactButton}>
-            <MaterialIcon name="play_arrow" size={20} color={COLORS.textMuted} />
-          </Pressable>
-          <Pressable style={styles.compactButton}>
-            <MaterialIcon name="call" size={20} color={COLORS.textMuted} />
-          </Pressable>
-          <Pressable style={[styles.compactButton, styles.compactPrimary]}>
-            <MaterialIcon name="near_me" size={20} color={COLORS.primary} />
-          </Pressable>
-          <Pressable style={[styles.compactButton, styles.compactSuccess]}>
-            <MaterialIcon name="check" size={20} color={COLORS.success} />
-          </Pressable>
-        </View>
-      </View>
-    </View>
-  );
-}
-
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [drawerSnap, setDrawerSnap] = useState<"expanded" | "default" | "min">("default");
   const [dayFilter, setDayFilter] = useState<"today" | "tomorrow">("today");
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const translateY = useRef(new Animated.Value(0)).current;
+  const inputBottomAnim = useRef(new Animated.Value(0)).current;
+  const hasSetInitial = useRef(false);
+  const hasSetInput = useRef(false);
+  const lastMaxOffset = useRef(0);
   const offsetRef = useRef(0);
+  const startSnapIndexRef = useRef(1);
 
-  const collapsedHeight = Math.max(200, Math.round(height * 0.22));
-  const expandedHeight = Math.max(520, Math.round(height * 0.85));
-  const maxOffset = Math.max(0, expandedHeight - collapsedHeight);
+  const inputGap = 20;
+  const defaultCollapsedHeight = Math.max(260, Math.round(height * 0.3));
+  const minCollapsedHeight = Math.max(90, Math.round(height * 0.12));
+  const expandedHeight = Math.max(500, Math.round(height * 0.8));
+  const minOffset = Math.max(0, expandedHeight - minCollapsedHeight);
+  const rawDefaultOffset = Math.max(0, expandedHeight - defaultCollapsedHeight);
+  const maxInputOffset = expandedHeight - CHAT_INPUT_HEIGHT - 1;
+  const inputMaxTranslateY = Math.min(minOffset, Math.max(0, CHAT_INPUT_HEIGHT + inputGap + 1));
+  const defaultOffset = Math.max(rawDefaultOffset, inputMaxTranslateY);
+  const [drawerOffset, setDrawerOffset] = useState(defaultOffset);
 
   const dayOffset = dayFilter === "today" ? 0 : 1;
   const { jobCards, jobSummary } = useJobs(dayOffset);
 
+  const snapPoints = useMemo(
+    () => [
+      { key: "expanded" as const, value: inputMaxTranslateY },
+      { key: "default" as const, value: defaultOffset },
+      { key: "min" as const, value: minOffset },
+    ],
+    [defaultOffset, inputMaxTranslateY, minOffset],
+  );
+
+  const findNearestSnapIndex = useCallback(
+    (value: number) => {
+      let nearest = 0;
+      let minDiff = Infinity;
+      snapPoints.forEach((point, index) => {
+        const diff = Math.abs(point.value - value);
+        if (diff < minDiff) {
+          minDiff = diff;
+          nearest = index;
+        }
+      });
+      return nearest;
+    },
+    [snapPoints],
+  );
+
   useEffect(() => {
-    offsetRef.current = maxOffset;
-    translateY.setValue(maxOffset);
-    setIsExpanded(false);
-  }, [maxOffset, translateY]);
+    if (!hasSetInitial.current) {
+      offsetRef.current = defaultOffset;
+      translateY.setValue(defaultOffset);
+      setDrawerOffset(defaultOffset);
+      setDrawerSnap("default");
+      hasSetInitial.current = true;
+      lastMaxOffset.current = minOffset;
+      return;
+    }
+
+    if (minOffset === lastMaxOffset.current) {
+      return;
+    }
+
+    const nextOffset = Math.max(
+      inputMaxTranslateY,
+      drawerSnap === "expanded"
+        ? inputMaxTranslateY
+        : drawerSnap === "min"
+          ? minOffset
+          : defaultOffset,
+    );
+    offsetRef.current = nextOffset;
+    translateY.setValue(nextOffset);
+    setDrawerOffset(nextOffset);
+    lastMaxOffset.current = minOffset;
+  }, [defaultOffset, drawerSnap, inputMaxTranslateY, minOffset, translateY]);
 
   useEffect(() => {
     const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
@@ -447,10 +394,12 @@ export default function HomeScreen() {
   }, []);
 
   const snapTo = useCallback(
-    (expanded: boolean) => {
-      const toValue = expanded ? 0 : maxOffset;
+    (target: "expanded" | "default" | "min") => {
+      const toValue =
+        target === "expanded" ? inputMaxTranslateY : target === "min" ? minOffset : defaultOffset;
       offsetRef.current = toValue;
-      setIsExpanded(expanded);
+      setDrawerOffset(toValue);
+      setDrawerSnap(target);
       Animated.spring(translateY, {
         toValue,
         useNativeDriver: true,
@@ -458,49 +407,106 @@ export default function HomeScreen() {
         friction: 18,
       }).start();
     },
-    [maxOffset, translateY],
+    [defaultOffset, inputMaxTranslateY, minOffset, translateY],
   );
 
   const panResponder = useMemo(
     () =>
       PanResponder.create({
+        onPanResponderGrant: () => {
+          startSnapIndexRef.current = findNearestSnapIndex(offsetRef.current);
+        },
         onStartShouldSetPanResponder: () => false,
         onMoveShouldSetPanResponder: (_, gesture) => {
+          if (keyboardVisible) {
+            return false;
+          }
           const isVertical =
             Math.abs(gesture.dy) > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx);
           return isVertical;
         },
         onMoveShouldSetPanResponderCapture: (_, gesture) => {
+          if (keyboardVisible) {
+            return false;
+          }
           const isVertical =
             Math.abs(gesture.dy) > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx);
           return isVertical;
         },
         onPanResponderMove: (_, gesture) => {
-          const next = Math.max(0, Math.min(maxOffset, offsetRef.current + gesture.dy));
+          if (keyboardVisible) {
+            return;
+          }
+          const next = Math.max(
+            inputMaxTranslateY,
+            Math.min(minOffset, offsetRef.current + gesture.dy),
+          );
           translateY.setValue(next);
+          if (!keyboardVisible) {
+            const rawBottom = expandedHeight - next + inputGap;
+            inputBottomAnim.setValue(Math.min(rawBottom, maxInputOffset));
+          }
         },
         onPanResponderRelease: (_, gesture) => {
-          const next = Math.max(0, Math.min(maxOffset, offsetRef.current + gesture.dy));
-          const shouldExpand = gesture.vy < -0.35 || next < maxOffset * 0.5;
-          snapTo(shouldExpand);
+          if (keyboardVisible) {
+            return;
+          }
+          const direction = gesture.dy < 0 ? -1 : 1;
+          const targetIndex = Math.max(
+            0,
+            Math.min(snapPoints.length - 1, startSnapIndexRef.current + direction),
+          );
+          snapTo(snapPoints[targetIndex].key);
+        },
+        onPanResponderTerminate: () => {
+          const nearestIndex = findNearestSnapIndex(offsetRef.current);
+          snapTo(snapPoints[nearestIndex].key);
         },
       }),
-    [maxOffset, snapTo, translateY],
+    [
+      expandedHeight,
+      findNearestSnapIndex,
+      inputBottomAnim,
+      inputGap,
+      inputMaxTranslateY,
+      keyboardVisible,
+      maxInputOffset,
+      minOffset,
+      snapPoints,
+      snapTo,
+      translateY,
+    ],
   );
 
-  const keyboardLift = Math.max(0, keyboardHeight - insets.bottom);
-  const inputBottom = Math.max(
-    collapsedHeight - 8 + insets.bottom,
-    keyboardVisible ? keyboardHeight + 12 : 0,
+  const keyboardLift = keyboardVisible ? 0 : Math.max(0, keyboardHeight - insets.bottom);
+  const visibleHeight = expandedHeight - drawerOffset;
+  const inputTarget = Math.max(
+    Math.min(visibleHeight + inputGap, maxInputOffset),
+    keyboardVisible ? keyboardHeight + inputGap : 0,
   );
+  const inputOpacity = new Animated.Value(1);
+  const activePanHandlers = keyboardVisible ? undefined : panResponder.panHandlers;
+
+  useEffect(() => {
+    if (!hasSetInput.current) {
+      inputBottomAnim.setValue(inputTarget);
+      hasSetInput.current = true;
+      return;
+    }
+
+    Animated.timing(inputBottomAnim, {
+      toValue: inputTarget,
+      duration: keyboardVisible ? 220 : 260,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [inputBottomAnim, inputTarget, keyboardVisible]);
 
   return (
     <View style={styles.screen}>
-      <FloatingNav />
+      <ChatArea dimmed={drawerSnap === "expanded"} bottomPadding={320} />
 
-      <ChatArea dimmed={isExpanded} />
-
-      <ChatInput hidden={isExpanded && !keyboardVisible} bottomOffset={inputBottom} />
+      <ChatInput hidden={false} bottomOffset={inputBottomAnim} opacity={inputOpacity} />
 
       <Animated.View
         style={[
@@ -514,19 +520,14 @@ export default function HomeScreen() {
         ]}
       >
         <Drawer
-          progress={translateY.interpolate({
-            inputRange: [0, maxOffset],
-            outputRange: [1, 0],
-            extrapolate: "clamp",
-          })}
-          isExpanded={isExpanded}
-          onExpand={() => snapTo(true)}
-          onCollapse={() => snapTo(false)}
+          isExpanded={drawerSnap === "expanded"}
+          onExpand={() => snapTo("expanded")}
+          onCollapse={() => snapTo("default")}
           jobs={jobCards}
           jobSummary={jobSummary}
           dayFilter={dayFilter}
           onDayChange={setDayFilter}
-          panHandlers={panResponder.panHandlers}
+          panHandlers={activePanHandlers}
         />
       </Animated.View>
     </View>
@@ -773,7 +774,7 @@ const styles = StyleSheet.create({
   drawerHandleArea: {
     alignItems: "center",
     paddingVertical: 12,
-    minHeight: 44,
+    minHeight: 32,
   },
   drawerHandle: {
     width: 46,
@@ -782,30 +783,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#d1d5db",
     opacity: 0.7,
   },
-  drawerHeaderStack: {
-    position: "relative",
-    minHeight: 56,
-    justifyContent: "center",
+  drawerHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 18,
+    paddingBottom: 10,
     borderBottomWidth: 1,
     borderBottomColor: "#f1f5f9",
-  },
-  drawerHeaderCollapsed: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 18,
-    paddingBottom: 4,
-  },
-  drawerHeaderExpanded: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 0,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 18,
-    paddingBottom: 6,
   },
   drawerHeaderLeft: {
     gap: 4,
@@ -834,18 +819,6 @@ const styles = StyleSheet.create({
   },
   dayToggleTextActive: {
     color: COLORS.text,
-  },
-  drawerHeaderMeta: {
-    flexDirection: "row",
-    gap: 6,
-    alignItems: "center",
-    marginTop: 4,
-  },
-  dot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: COLORS.textSoft,
   },
   expandButton: {
     width: 34,
@@ -926,112 +899,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 16,
     gap: 20,
-  },
-  timelineRow: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  timelineLeft: {
-    alignItems: "center",
-    width: 44,
-  },
-  timelineDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    marginTop: 6,
-    marginBottom: 6,
-  },
-  timelineDotActive: {
-    backgroundColor: COLORS.primary,
-  },
-  timelineDotInactive: {
-    backgroundColor: "#d1d5db",
-  },
-  timelineLine: {
-    width: 2,
-    flex: 1,
-    backgroundColor: "#e5e7eb",
-  },
-  timelineCard: {
-    flex: 1,
-    backgroundColor: COLORS.surface,
-    borderRadius: 20,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#f3f4f6",
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    gap: 12,
-  },
-  timelineHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  statusPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: "#f1f5f9",
-  },
-  statusInProgress: {
-    backgroundColor: COLORS.blueSoft,
-  },
-  statusScheduled: {
-    backgroundColor: "#f1f5f9",
-  },
-  timelineMeta: {
-    flexDirection: "row",
-    gap: 6,
-    alignItems: "center",
-  },
-  timelineDescription: {
-    backgroundColor: COLORS.cardSoft,
-    borderRadius: 12,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: "#f1f5f9",
-  },
-  timelineActionsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-  },
-  actionButton: {
-    flexBasis: "48%",
-    flexGrow: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 12,
-    borderRadius: 14,
-    backgroundColor: "#f3f4f6",
-  },
-  actionPrimary: {
-    backgroundColor: COLORS.primary,
-  },
-  actionSuccess: {
-    backgroundColor: COLORS.success,
-  },
-  actionRowCompact: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  compactButton: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 14,
-    backgroundColor: "#f3f4f6",
-    alignItems: "center",
-  },
-  compactPrimary: {
-    backgroundColor: "#e8f1fd",
-  },
-  compactSuccess: {
-    backgroundColor: "#e8f7ef",
   },
 });

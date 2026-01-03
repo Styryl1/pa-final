@@ -86,7 +86,7 @@ export default function InvoiceDetailScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 110 }]}>
         <Pressable style={styles.headerButton} onPress={() => router.back()}>
           <MaterialIcon name="arrow_back" size={22} color={COLORS.text} />
         </Pressable>
@@ -188,7 +188,10 @@ export default function InvoiceDetailScreen() {
 
       <View style={[styles.bottomBar, { paddingBottom: 16 + insets.bottom }]}>
         <View style={styles.bottomBarInner}>
-          <Pressable style={styles.bottomButtonSecondary}>
+          <Pressable
+            style={styles.bottomButtonSecondary}
+            onPress={() => router.push(`/invoices/${invoice.id}/edit`)}
+          >
             <MaterialIcon name="edit" size={18} color={COLORS.text} />
             <Text style={[styles.textSm, styles.textSemiBold]}>Edit</Text>
           </Pressable>

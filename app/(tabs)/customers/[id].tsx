@@ -83,20 +83,21 @@ export default function CustomerDetailScreen() {
     if (!customer) {
       return "";
     }
-    return [customer.addressLine1, customer.city, customer.postalCode]
-      .filter(Boolean)
-      .join(", ");
+    return [customer.addressLine1, customer.city, customer.postalCode].filter(Boolean).join(", ");
   }, [customer]);
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 110 }]}>
         <Pressable style={styles.headerButton} onPress={() => router.back()}>
           <MaterialIcon name="arrow_back" size={22} color={COLORS.text} />
         </Pressable>
         <Text style={styles.headerTitle}>{customer?.name ?? "Customer"}</Text>
-        <Pressable style={styles.headerButton}>
-          <MaterialIcon name="more_vert" size={20} color={COLORS.text} />
+        <Pressable
+          style={styles.headerButton}
+          onPress={() => router.push(`/customers/${customer?.id ?? ""}/edit`)}
+        >
+          <MaterialIcon name="edit" size={20} color={COLORS.text} />
         </Pressable>
       </View>
 
@@ -115,9 +116,7 @@ export default function CustomerDetailScreen() {
             <View style={styles.heroGlow} />
             <View style={styles.heroTop}>
               <Text style={styles.heroTitle}>{customer.name}</Text>
-              <Text style={[styles.textSm, styles.textMuted]}>
-                {address || "Address pending"}
-              </Text>
+              <Text style={[styles.textSm, styles.textMuted]}>{address || "Address pending"}</Text>
             </View>
             <View style={styles.heroDivider} />
             <View style={styles.heroRows}>
@@ -205,9 +204,7 @@ export default function CustomerDetailScreen() {
                   <Text style={[styles.textXs, styles.textMuted]}>
                     {formatDateTime(job.scheduledStart)}
                   </Text>
-                  <Text style={[styles.textXs, styles.textSemiBold]}>
-                    {job.status ?? "Open"}
-                  </Text>
+                  <Text style={[styles.textXs, styles.textSemiBold]}>{job.status ?? "Open"}</Text>
                 </View>
               </Pressable>
             ))}
@@ -222,9 +219,7 @@ export default function CustomerDetailScreen() {
             {invoices.map((invoice) => (
               <View key={invoice.id} style={styles.rowCard}>
                 <View style={styles.rowLeft}>
-                  <Text style={[styles.textSm, styles.textSemiBold]}>
-                    #{invoice.number ?? "—"}
-                  </Text>
+                  <Text style={[styles.textSm, styles.textSemiBold]}>#{invoice.number ?? "—"}</Text>
                   <Text style={[styles.textXs, styles.textMuted]}>
                     {formatDate(invoice.issuedAt)}
                   </Text>
@@ -233,9 +228,7 @@ export default function CustomerDetailScreen() {
                   <Text style={[styles.textSm, styles.textSemiBold]}>
                     {formatCurrency(invoice.totalCents, invoice.currency)}
                   </Text>
-                  <Text style={[styles.textXs, styles.textMuted]}>
-                    {invoice.status ?? "draft"}
-                  </Text>
+                  <Text style={[styles.textXs, styles.textMuted]}>{invoice.status ?? "draft"}</Text>
                 </View>
               </View>
             ))}
@@ -266,7 +259,14 @@ export default function CustomerDetailScreen() {
           <MaterialIcon name="call" size={18} color={COLORS.text} />
           <Text style={[styles.textSm, styles.textSemiBold]}>Call</Text>
         </Pressable>
-        <Pressable style={styles.footerButtonPrimary}>
+        <Pressable
+          style={styles.footerButtonPrimary}
+          onPress={() =>
+            router.push(
+              customer ? (`/jobs/new?customerId=${customer.id}` as never) : ("/jobs/new" as never),
+            )
+          }
+        >
           <MaterialIcon name="add" size={18} color="#ffffff" />
           <Text style={[styles.textSm, styles.textSemiBold, { color: "#ffffff" }]}>New Job</Text>
         </Pressable>

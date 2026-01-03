@@ -101,8 +101,7 @@ export function useCustomerDetails(id?: string) {
         title: job.title ?? "Job",
         status: job.status ?? null,
         scheduledStart: job.scheduled_start ?? null,
-        location:
-          [job.location_line1, job.location_city].filter(Boolean).join(", ") || null,
+        location: [job.location_line1, job.location_city].filter(Boolean).join(", ") || null,
       }));
 
       setJobs(mappedJobs);

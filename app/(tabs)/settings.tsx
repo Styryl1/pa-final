@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { FloatingNav } from "@/components/floating-nav";
 import { MaterialIcon } from "@/components/ui/material-icon";
 import { COLORS, FONTS } from "@/constants/ui-tokens";
 import { useSession } from "@/hooks/use-session";
@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { session } = useSession();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -24,7 +25,6 @@ export default function SettingsScreen() {
 
   return (
     <View style={styles.screen}>
-      <FloatingNav />
       <View style={[styles.header, { paddingTop: insets.top + 110 }]}>
         <Text style={styles.headerTitle}>Settings</Text>
         <Text style={styles.headerSubtitle}>{session?.user?.email ?? "Signed in user"}</Text>
@@ -33,7 +33,9 @@ export default function SettingsScreen() {
       <View style={styles.content}>
         <View style={styles.card}>
           <View style={styles.cardRow}>
-            <MaterialIcon name="account_circle" size={22} color={COLORS.textMuted} />
+            <View style={styles.linkIcon}>
+              <MaterialIcon name="account_circle" size={20} color={COLORS.textMuted} />
+            </View>
             <View style={styles.cardText}>
               <Text style={[styles.textSm, styles.textSemiBold]}>Account</Text>
               <Text style={[styles.textXs, styles.textMuted]}>
@@ -42,6 +44,50 @@ export default function SettingsScreen() {
             </View>
           </View>
         </View>
+
+        <Pressable style={styles.linkRow} onPress={() => router.push("/team")}>
+          <View style={styles.linkIcon}>
+            <MaterialIcon name="groups" size={20} color={COLORS.textMuted} />
+          </View>
+          <View style={styles.linkText}>
+            <Text style={[styles.textSm, styles.textSemiBold]}>Team & technicians</Text>
+            <Text style={[styles.textXs, styles.textMuted]}>Roles, availability, invites</Text>
+          </View>
+          <MaterialIcon name="chevron_right" size={20} color={COLORS.textSoft} />
+        </Pressable>
+
+        <Pressable style={styles.linkRow} onPress={() => router.push("/settings/company")}>
+          <View style={styles.linkIcon}>
+            <MaterialIcon name="business" size={20} color={COLORS.textMuted} />
+          </View>
+          <View style={styles.linkText}>
+            <Text style={[styles.textSm, styles.textSemiBold]}>Company profile</Text>
+            <Text style={[styles.textXs, styles.textMuted]}>KVK, VAT, branding</Text>
+          </View>
+          <MaterialIcon name="chevron_right" size={20} color={COLORS.textSoft} />
+        </Pressable>
+
+        <Pressable style={styles.linkRow} onPress={() => router.push("/settings/payments")}>
+          <View style={styles.linkIcon}>
+            <MaterialIcon name="credit_card" size={20} color={COLORS.textMuted} />
+          </View>
+          <View style={styles.linkText}>
+            <Text style={[styles.textSm, styles.textSemiBold]}>Payments</Text>
+            <Text style={[styles.textXs, styles.textMuted]}>Mollie, payout settings</Text>
+          </View>
+          <MaterialIcon name="chevron_right" size={20} color={COLORS.textSoft} />
+        </Pressable>
+
+        <Pressable style={styles.linkRow} onPress={() => router.push("/settings/integrations")}>
+          <View style={styles.linkIcon}>
+            <MaterialIcon name="link" size={20} color={COLORS.textMuted} />
+          </View>
+          <View style={styles.linkText}>
+            <Text style={[styles.textSm, styles.textSemiBold]}>Integrations</Text>
+            <Text style={[styles.textXs, styles.textMuted]}>Moneybird, Mollie, webhook health</Text>
+          </View>
+          <MaterialIcon name="chevron_right" size={20} color={COLORS.textSoft} />
+        </Pressable>
 
         <Pressable
           style={[styles.signOutButton, isSigningOut && styles.signOutButtonDisabled]}
@@ -82,6 +128,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     gap: 16,
+  },
+  linkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 16,
+    borderRadius: 18,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.divider,
+  },
+  linkIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: COLORS.cardSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  linkText: {
+    flex: 1,
+    gap: 2,
   },
   card: {
     backgroundColor: COLORS.surface,

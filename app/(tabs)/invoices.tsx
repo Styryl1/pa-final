@@ -3,8 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { FloatingNav } from "@/components/floating-nav";
 import { MaterialIcon } from "@/components/ui/material-icon";
+import { SwipeBlocker } from "@/components/swipe-blocker";
 import { COLORS, FONTS } from "@/constants/ui-tokens";
 import { InvoiceListItem, InvoiceStatus, useInvoices } from "@/hooks/use-invoices";
 
@@ -136,7 +136,6 @@ export default function InvoicesScreen() {
 
   return (
     <View style={styles.screen}>
-      <FloatingNav />
       <View style={[styles.header, { paddingTop: insets.top + 110 }]}>
         <View style={styles.headerRow}>
           <Text style={styles.headerTitle}>Invoices</Text>
@@ -144,40 +143,45 @@ export default function InvoicesScreen() {
             <Pressable style={styles.headerButton}>
               <MaterialIcon name="search" size={20} color={COLORS.textMuted} />
             </Pressable>
-            <Pressable style={[styles.headerButton, styles.headerPrimary]}>
+            <Pressable
+              style={[styles.headerButton, styles.headerPrimary]}
+              onPress={() => router.push("/invoices/new")}
+            >
               <MaterialIcon name="add" size={20} color="#ffffff" />
             </Pressable>
           </View>
         </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}
-        >
-          {FILTERS.map((item) => {
-            const isActive = item.key === filter;
-            return (
-              <Pressable
-                key={item.key}
-                style={[
-                  styles.filterChip,
-                  isActive ? styles.filterChipActive : styles.filterChipInactive,
-                ]}
-                onPress={() => setFilter(item.key)}
-              >
-                <Text
+        <SwipeBlocker>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterRow}
+          >
+            {FILTERS.map((item) => {
+              const isActive = item.key === filter;
+              return (
+                <Pressable
+                  key={item.key}
                   style={[
-                    styles.textSm,
-                    styles.textSemiBold,
-                    isActive ? styles.filterTextActive : styles.filterTextInactive,
+                    styles.filterChip,
+                    isActive ? styles.filterChipActive : styles.filterChipInactive,
                   ]}
+                  onPress={() => setFilter(item.key)}
                 >
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+                  <Text
+                    style={[
+                      styles.textSm,
+                      styles.textSemiBold,
+                      isActive ? styles.filterTextActive : styles.filterTextInactive,
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </SwipeBlocker>
       </View>
 
       <ScrollView

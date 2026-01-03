@@ -11,6 +11,7 @@ export type JobCardData = {
   title: string;
   location: string;
   time: string;
+  timeRange?: string;
   status: "in_progress" | "scheduled" | "pending";
   description?: string;
 };
@@ -21,6 +22,7 @@ const FALLBACK_JOBS_TODAY: JobCardData[] = [
     title: "Heater Repair",
     location: "123 Maple St • Mrs. Robinson",
     time: "10:00",
+    timeRange: "10:00–12:00",
     status: "in_progress",
     description:
       "Customer reported loud banging noises from the unit. Check thermocouple and pilot assembly.",
@@ -30,6 +32,7 @@ const FALLBACK_JOBS_TODAY: JobCardData[] = [
     title: "Leak Detection",
     location: "400 Main St • Starbucks",
     time: "13:00",
+    timeRange: "13:00–15:00",
     status: "scheduled",
     description: "Persistent leak under the main sink in the customer restroom. Bring sealant kit.",
   },
@@ -38,6 +41,7 @@ const FALLBACK_JOBS_TODAY: JobCardData[] = [
     title: "Annual Consultation",
     location: "55 Elm Blvd • John Doe",
     time: "15:30",
+    timeRange: "15:30–16:30",
     status: "pending",
   },
   {
@@ -45,6 +49,7 @@ const FALLBACK_JOBS_TODAY: JobCardData[] = [
     title: "Pipe Inspection",
     location: "12 Harbor Rd • Jansen BV",
     time: "17:15",
+    timeRange: "17:15–18:15",
     status: "scheduled",
   },
   {
@@ -52,6 +57,7 @@ const FALLBACK_JOBS_TODAY: JobCardData[] = [
     title: "Boiler Flush",
     location: "78 Orchard Ln • Keller",
     time: "18:30",
+    timeRange: "18:30–19:30",
     status: "scheduled",
   },
   {
@@ -59,38 +65,75 @@ const FALLBACK_JOBS_TODAY: JobCardData[] = [
     title: "Emergency Callout",
     location: "9 River Walk • N. Jacobs",
     time: "19:15",
+    timeRange: "19:15–20:15",
     status: "in_progress",
+  },
+  {
+    id: "fallback-7",
+    title: "Radiator Bleed",
+    location: "16 Linden Ave • S. Vermeer",
+    time: "20:00",
+    timeRange: "20:00–21:00",
+    status: "scheduled",
+  },
+  {
+    id: "fallback-8",
+    title: "Pump Inspection",
+    location: "2 Lake View • Hotel Noord",
+    time: "21:00",
+    timeRange: "21:00–22:00",
+    status: "pending",
   },
 ];
 
 const FALLBACK_JOBS_TOMORROW: JobCardData[] = [
   {
-    id: "fallback-5",
+    id: "fallback-9",
     title: "Boiler Service",
     location: "88 Market St • Van Dijk",
     time: "09:30",
+    timeRange: "09:30–11:00",
     status: "scheduled",
   },
   {
-    id: "fallback-6",
+    id: "fallback-10",
     title: "Drain Cleaning",
     location: "210 River Ln • Bakery 24",
     time: "14:00",
+    timeRange: "14:00–15:30",
     status: "pending",
   },
   {
-    id: "fallback-7",
+    id: "fallback-11",
     title: "Pipe Replacement",
     location: "22 Canal Rd • De Jong",
     time: "16:30",
+    timeRange: "16:30–18:00",
     status: "scheduled",
   },
   {
-    id: "fallback-8",
+    id: "fallback-12",
     title: "Water Heater Install",
     location: "401 Pine St • Vink",
     time: "18:00",
+    timeRange: "18:00–19:30",
     status: "scheduled",
+  },
+  {
+    id: "fallback-13",
+    title: "Shower Cartridge Swap",
+    location: "5 Nieuweweg • Koster",
+    time: "19:30",
+    timeRange: "19:30–20:15",
+    status: "scheduled",
+  },
+  {
+    id: "fallback-14",
+    title: "Valve Check",
+    location: "44 Keizersgracht • Studio 11",
+    time: "21:00",
+    timeRange: "21:00–22:00",
+    status: "pending",
   },
 ];
 
@@ -186,15 +229,21 @@ export function useJobs(dayOffset = 0) {
     if (!hasSupabaseConfig) {
       return fallbackJobs;
     }
-    return remoteJobs ?? [];
+    if (remoteJobs && remoteJobs.length > 0) {
+      return remoteJobs;
+    }
+    return __DEV__ ? fallbackJobs : (remoteJobs ?? []);
   }, [fallbackJobs, remoteJobs]);
 
   const jobSummary = useMemo(() => {
     if (!hasSupabaseConfig) {
       return { total: fallbackJobs.length };
     }
+    if (__DEV__ && (!remoteJobs || remoteJobs.length === 0)) {
+      return { total: fallbackJobs.length };
+    }
     return summary;
-  }, [fallbackJobs.length, summary]);
+  }, [fallbackJobs.length, remoteJobs, summary]);
 
   return {
     jobCards,

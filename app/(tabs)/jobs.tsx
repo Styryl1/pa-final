@@ -3,8 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { FloatingNav } from "@/components/floating-nav";
 import { MaterialIcon } from "@/components/ui/material-icon";
+import { SwipeBlocker } from "@/components/swipe-blocker";
 import { COLORS, FONTS } from "@/constants/ui-tokens";
 import { JobCategory, JobListItem, useJobsList } from "@/hooks/use-jobs-list";
 
@@ -285,7 +285,6 @@ export default function JobsScreen() {
 
   return (
     <View style={styles.screen}>
-      <FloatingNav />
       <View style={[styles.header, { paddingTop: insets.top + 110 }]}>
         <View style={styles.headerRow}>
           <Text style={styles.headerTitle}>Jobs</Text>
@@ -296,40 +295,45 @@ export default function JobsScreen() {
             <Pressable style={styles.headerButton}>
               <MaterialIcon name="filter_list" size={20} color={COLORS.textMuted} />
             </Pressable>
-            <Pressable style={[styles.headerButton, styles.headerPrimary]}>
+            <Pressable
+              style={[styles.headerButton, styles.headerPrimary]}
+              onPress={() => router.push("/jobs/new")}
+            >
               <MaterialIcon name="add" size={20} color="#ffffff" />
             </Pressable>
           </View>
         </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabRow}
-        >
-          {TAB_OPTIONS.map((tab) => {
-            const isActive = tab.key === activeTab;
-            return (
-              <Pressable
-                key={tab.key}
-                style={[
-                  styles.tabButton,
-                  isActive ? styles.tabButtonActive : styles.tabButtonInactive,
-                ]}
-                onPress={() => setActiveTab(tab.key)}
-              >
-                <Text
+        <SwipeBlocker>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.tabRow}
+          >
+            {TAB_OPTIONS.map((tab) => {
+              const isActive = tab.key === activeTab;
+              return (
+                <Pressable
+                  key={tab.key}
                   style={[
-                    styles.textSm,
-                    styles.textSemiBold,
-                    isActive ? styles.tabTextActive : styles.tabTextInactive,
+                    styles.tabButton,
+                    isActive ? styles.tabButtonActive : styles.tabButtonInactive,
                   ]}
+                  onPress={() => setActiveTab(tab.key)}
                 >
-                  {tab.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+                  <Text
+                    style={[
+                      styles.textSm,
+                      styles.textSemiBold,
+                      isActive ? styles.tabTextActive : styles.tabTextInactive,
+                    ]}
+                  >
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </SwipeBlocker>
       </View>
       <ScrollView
         contentContainerStyle={[styles.listContent, { paddingBottom: 140 + insets.bottom }]}

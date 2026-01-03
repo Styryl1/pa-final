@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { FloatingNav } from "@/components/floating-nav";
 import { MaterialIcon } from "@/components/ui/material-icon";
 import { COLORS, FONTS } from "@/constants/ui-tokens";
 import { CustomerListItem, useCustomers } from "@/hooks/use-customers";
@@ -33,7 +32,7 @@ function getInitials(name: string) {
     return "?";
   }
   const first = parts[0]?.[0] ?? "";
-  const last = parts.length > 1 ? parts[parts.length - 1]?.[0] ?? "" : "";
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
   return `${first}${last}`.toUpperCase();
 }
 
@@ -100,7 +99,6 @@ export default function CustomersScreen() {
 
   return (
     <View style={styles.screen}>
-      <FloatingNav />
       <View style={[styles.header, { paddingTop: insets.top + 110 }]}>
         <View style={styles.headerRow}>
           <Text style={styles.headerTitle}>Customers</Text>
@@ -111,7 +109,10 @@ export default function CustomersScreen() {
             <Pressable style={styles.headerButton}>
               <MaterialIcon name="filter_list" size={20} color={COLORS.textMuted} />
             </Pressable>
-            <Pressable style={[styles.headerButton, styles.headerPrimary]}>
+            <Pressable
+              style={[styles.headerButton, styles.headerPrimary]}
+              onPress={() => router.push("/customers/new")}
+            >
               <MaterialIcon name="add" size={20} color="#ffffff" />
             </Pressable>
           </View>
@@ -136,7 +137,10 @@ export default function CustomersScreen() {
             return (
               <Pressable
                 key={item.key}
-                style={[styles.filterChip, isActive ? styles.filterChipActive : styles.filterChipIdle]}
+                style={[
+                  styles.filterChip,
+                  isActive ? styles.filterChipActive : styles.filterChipIdle,
+                ]}
                 onPress={() => setFilter(item.key)}
               >
                 <Text

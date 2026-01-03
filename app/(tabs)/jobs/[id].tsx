@@ -97,6 +97,7 @@ export default function JobDetailScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id?: string }>();
   const { job } = useJobDetails(params.id);
+  const jobId = params.id ?? job.id;
 
   const statusLabels = useMemo(() => {
     const labels: { label: string; tone: "alert" | "info" | "neutral" }[] = [];
@@ -121,13 +122,13 @@ export default function JobDetailScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 110 }]}>
         <Pressable style={styles.headerButton} onPress={() => router.back()}>
           <MaterialIcon name="arrow_back" size={22} color={COLORS.text} />
         </Pressable>
         <Text style={styles.headerTitle}>Job details: {job.id}</Text>
-        <Pressable style={styles.headerButton}>
-          <MaterialIcon name="more_vert" size={20} color={COLORS.text} />
+        <Pressable style={styles.headerButton} onPress={() => router.push(`/jobs/${job.id}/edit`)}>
+          <MaterialIcon name="edit" size={20} color={COLORS.text} />
         </Pressable>
       </View>
 
@@ -283,7 +284,15 @@ export default function JobDetailScreen() {
             <MaterialIcon name="chat" size={18} color={COLORS.text} />
             <Text style={[styles.textSm, styles.textSemiBold]}>Message</Text>
           </Pressable>
-          <Pressable style={styles.bottomButtonPrimary}>
+          <Pressable
+            style={styles.bottomButtonPrimary}
+            onPress={() =>
+              router.push({
+                pathname: "/jobs/[id]/active",
+                params: { id: jobId },
+              })
+            }
+          >
             <MaterialIcon name="play_arrow" size={18} color="#ffffff" />
             <Text style={[styles.textSm, styles.textSemiBold, styles.textOnPrimary]}>
               Start job
